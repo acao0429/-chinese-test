@@ -1196,31 +1196,41 @@
                 hard: '困難（批判思考：深層意涵、作者觀點、延伸應用）'
             };
 
-            const prompt = `你是一個國語文題目設計專家。請根據以下文章，生成 ${questionCount} 道選擇題。
+            const prompt = `你是一個專業的國語文教師，請根據以下文章，設計 ${questionCount} 道高質量的閱讀理解選擇題。
 
 文章：
 ${article}
 
 難度：${difficultyText[difficulty]}
 
-題目設計要求：
-1. 題目文字要完整、清楚，避免使用代名詞（如「它」、「他」）造成混淆
-2. 題目要明確指出考試重點（如「根據文章內容...」、「下列何者正確...」）
-3. 選項長度要適中（15-30字），避免過長或過短
-4. 選項之間要有明顯區別，避免相似選項造成困擾
-5. 正確答案要明確正確，錯誤選項要有合理性（不能太明顯錯誤）
-6. 題目之間不要重複考同一個概念
+【重要原則】
+1. 題目必須基於文章內容，不能凭空捏造
+2. 正確答案必須100%正確，不能有爭議
+3. 錯誤選項要有一定迷惑性，但不能太明顯錯誤
+4. 避免重複考查同一個知識點
 
-題目類型建議：
-- 簡單：主旨題、細節題、詞義題
-- 一般：推論題、因果題、寫作手法題
-- 困難：深層意涵題、作者觀點題、延伸應用題
+【題目設計步驟】
+1. 先理解文章主旨、段落結構、重要細節
+2. 根據難度選擇適當的題目類型
+3. 設計選項時確保四個選項都是合理的陳述
+4. 檢查答案是否正確，解釋是否合理
+
+【題目類型】
+- 簡單：主旨大意題、細節理解題、詞義推斷題
+- 一般：因果關係題、寫作手法題、訊息整合題
+- 困難：隱含意圖題、作者態度題、批判分析題
+
+【選項設計原則】
+- A、B、C、D 四個選項長度相近（15-30字）
+- 選項之間邏輯一致，避免「三短一長選最長」
+- 錯誤選項要能自圓其說，只是相對文章內容不準確
+- 避免使用「以上皆是」、「以上皆非」
 
 請用以下 JSON 格式回覆（只回覆 JSON，不要有其他文字）：
 {
   "questions": [
     {
-      "question": "題目文字（完整、清楚、不含糊）",
+      "question": "題目文字（完整、清楚、明確）",
       "options": {
         "A": "選項A內容",
         "B": "選項B內容",
@@ -1228,7 +1238,7 @@ ${article}
         "D": "選項D內容"
       },
       "answer": "A",
-      "explanation": "詳細解釋正確答案為什麼正確，以及其他選項為什麼錯誤"
+      "explanation": "解釋正確答案為什麼正確，以及其他選項為什麼錯誤"
     }
   ]
 }`;
@@ -1248,8 +1258,8 @@ ${article}
                                 content: prompt
                             }
                         ],
-                        temperature: 0.7,
-                        max_tokens: 4096
+                        temperature: 0.3,
+                        max_tokens: 8192
                     })
                 });
 
@@ -1271,6 +1281,19 @@ ${article}
                 if (jsonStr.startsWith('```')) {
                     jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '');
                 }
+
+                // Try to extract JSON from the response if it contains extra text
+                const jsonMatch = jsonStr.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    jsonStr = jsonMatch[0];
+                }
+
+                // Fix common JSON escaping issues
+                jsonStr = jsonStr
+                    .replace(/[\n\r\t]/g, ' ')  // Replace newlines/tabs with spaces
+                    .replace(/\s+/g, ' ')      // Collapse multiple spaces
+                    .replace(/,\s*}/g, '}')     // Remove trailing commas
+                    .replace(/,\s*]/g, ']');    // Remove trailing commas in arrays
 
                 const parsed = JSON.parse(jsonStr);
                 
