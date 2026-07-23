@@ -662,8 +662,9 @@
                 class="article-textarea" 
                 id="articleInput" 
                 placeholder="請在此貼上需要生成題目的文章..."
+                maxlength="3000"
             ></textarea>
-            <div class="char-count" id="charCount">0 字</div>
+            <div class="char-count" id="charCount">0 字（建議 500-2000 字）</div>
         </div>
 
         <!-- Difficulty Selection -->
@@ -1196,49 +1197,27 @@
                 hard: '困難（批判思考：深層意涵、作者觀點、延伸應用）'
             };
 
-            const prompt = `你是一個專業的國語文教師，請根據以下文章，設計 ${questionCount} 道高質量的閱讀理解選擇題。
+            const prompt = `根據以下文章，設計 ${questionCount} 道選擇題。
+
+難度：${difficultyText[difficulty]}
 
 文章：
 ${article}
 
-難度：${difficultyText[difficulty]}
+要求：
+1. 題目基於文章內容，正確答案無爭議
+2. 選項長度相近（15-30字），避免投機取巧
+3. 錯誤選項有迷惑性但不至於太明顯
+4. 避免「以上皆是/皆非」選項
 
-【重要原則】
-1. 題目必須基於文章內容，不能凭空捏造
-2. 正確答案必須100%正確，不能有爭議
-3. 錯誤選項要有一定迷惑性，但不能太明顯錯誤
-4. 避免重複考查同一個知識點
-
-【題目設計步驟】
-1. 先理解文章主旨、段落結構、重要細節
-2. 根據難度選擇適當的題目類型
-3. 設計選項時確保四個選項都是合理的陳述
-4. 檢查答案是否正確，解釋是否合理
-
-【題目類型】
-- 簡單：主旨大意題、細節理解題、詞義推斷題
-- 一般：因果關係題、寫作手法題、訊息整合題
-- 困難：隱含意圖題、作者態度題、批判分析題
-
-【選項設計原則】
-- A、B、C、D 四個選項長度相近（15-30字）
-- 選項之間邏輯一致，避免「三短一長選最長」
-- 錯誤選項要能自圓其說，只是相對文章內容不準確
-- 避免使用「以上皆是」、「以上皆非」
-
-請用以下 JSON 格式回覆（只回覆 JSON，不要有其他文字）：
+JSON格式：
 {
   "questions": [
     {
-      "question": "題目文字（完整、清楚、明確）",
-      "options": {
-        "A": "選項A內容",
-        "B": "選項B內容",
-        "C": "選項C內容",
-        "D": "選項D內容"
-      },
+      "question": "題目",
+      "options": {"A":"...","B":"...","C":"...","D":"..."},
       "answer": "A",
-      "explanation": "解釋正確答案為什麼正確，以及其他選項為什麼錯誤"
+      "explanation": "解釋"
     }
   ]
 }`;
@@ -1265,7 +1244,13 @@ ${article}
 
                 if (!response.ok) {
                     const errorData = await response.json();
-                    throw new Error(errorData.error?.message || 'API 請求失敗');
+                    const errorMsg = errorData.error?.message || 'API 請求失敗';
+                    
+                    // Handle specific errors
+                    if (errorMsg.includes('tokens per minute') || errorMsg.includes('Request too large')) {
+                        throw new Error('文章太長了！請刪減文章內容（建議 500-2000 字）後再試。');
+                    }
+                    throw new Error(errorMsg);
                 }
 
                 const data = await response.json();
